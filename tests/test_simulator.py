@@ -121,10 +121,13 @@ class SimulatorTests(unittest.TestCase):
 
     def test_public_scenarios(self):
         paths = sorted((Path(__file__).resolve().parents[1] / 'scenarios').glob('*.json'))
-        self.assertEqual(len(paths), 7)
-        scenarios = [load_scenario(p) for p in paths]
-        self.assertEqual([s.expected_solvable for s in scenarios], [True, True, True, False, True, False, True])
-        self.assertTrue(all(s.state.location == 'camp' and not s.state.supplies_collected for s in scenarios))
+        self.assertEqual(len(paths), 12)
+        public = [load_scenario(p) for p in paths if int(p.name[:2]) <= 7]
+        self.assertEqual(len(public), 7)
+        self.assertEqual([s.expected_solvable for s in public], [True, True, True, False, True, False, True])
+        self.assertTrue(all(s.state.location == 'camp' and not s.state.supplies_collected for s in public))
+        bonus = [load_scenario(p) for p in paths if int(p.name[:2]) >= 8]
+        self.assertEqual([s.expected_solvable for s in bonus], [True, True, False, True, True])
 
     def test_loader_rejects_bad_schema(self):
         good = dict(name='test', expected_solvable=True, state=asdict(State()))
