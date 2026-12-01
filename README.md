@@ -2,20 +2,22 @@
 
 Python 3.10+ and the standard library only. Run commands from this project directory. No installation, external services, or graphics are needed.
 
-The simulator is complete. **The HTN planner is deliberately unfinished.** Remaining functionality includes compound tasks, alternative methods, recursive decomposition, preconditions and effects during planning, backtracking, and a decision trace.
+The simulator and HTN planner are implemented and verified. See [SOLUTION.md](SOLUTION.md) for the task hierarchy, HTN vs. greedy comparison, search safeguard policy, scenario outcomes, and test results.
 
-## Run the starter
+## Run the planner & tests
 
 ```sh
 python3 --version
 python3 -m htn_starter.demo
 python3 -m unittest discover -s tests -v
 python3 -m htn_starter.runner
-python3 -m htn_starter.runner scenarios/03_new_raft.json
+python3 -m htn_starter.runner --compare scenarios/02_bridge_repair.json
+python3 -m htn_starter.runner scenarios/05_camp_store.json --mission repair_bridge_and_return
+python3 -m htn_starter.ui --no-browser
 python3 -m htn_starter.runner --help
 ```
 
-The demo manually executes a short action sequence and stops before completing the mission. It is not a planner. Tests should pass for the simulator and report five skipped planner tests. Both planner commands intentionally print `UNFINISHED` and exit with code **2** until the TODOs are implemented. This is the expected starter behavior. Once implemented, the runner exits 0 for a validated success or an expected failure, and 1 for invalid input, an invalid plan, or a result that disagrees with the scenario expectation.
+The demo manually executes a short action sequence and stops before completing the mission. The test suite runs both simulator and planner tests. The runner exits 0 for a validated success or an expected failure, and 1 for invalid input, an invalid plan, search safeguard cutoff, or a result that disagrees with the scenario expectation.
 
 ## Already implemented
 
