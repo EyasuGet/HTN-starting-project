@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Island Supplies · HTN Expedition Planner</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="title-block">
+      <h1>HTN Planner</h1>
+    </div>
+
+    <div class="toolbar">
+      <label class="field-inline">
+        Scenario
+        <select id="scenario-select"></select>
+      </label>
+
+      <div class="segmented" role="group" aria-label="Mission selection" id="mission-group">
+        <button type="button" data-mission="retrieve_supplies" class="active">retrieve_supplies</button>
+        <button type="button" data-mission="repair_bridge_and_return">repair_bridge_and_return</button>
+      </div>
+
+      <button id="reset-scenario-btn" type="button">Reset</button>
+      <button id="run-btn" type="button" class="btn-primary">Run Plan</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Cartographic Map, Playback & State Sandbox -->
+    <section class="stack">
+      <div class="sheet">
+        <div class="sheet-head">
+          <h2 class="sheet-title">Topographic Expedition Map</h2>
+          <span id="scenario-meta" class="pill">Loading...</span>
+        </div>
+
+        <div class="map-frame">
+          <svg class="topo-map" viewBox="0 0 760 278" aria-label="Island expedition topographic map">
+            <defs>
+              <pattern id="waterHatch" width="16" height="10" patternUnits="userSpaceOnUse">
+                <path d="M0 5 Q4 2 8 5 T16 5" fill="none" stroke="#57b5c9" stroke-opacity="0.22" stroke-width="1.2" />
+              </pattern>
+            </defs>
+
+            <rect x="6" y="6" width="748" height="266" fill="#131715" stroke="#3e473e" stroke-width="1" />
+
+            <!-- River channel -->
+            <rect x="394" y="6" width="176" height="266" fill="#10252c" />
+            <rect x="394" y="6" width="176" height="266" fill="url(#waterHatch)" />
+
+            <!-- Mainland (Camp + Riverbank) -->
+            <path d="M6 6 L396 6 Q412 64 402 138 Q392 210 406 272 L6 272 Z" fill="#1b201c" stroke="#3c463d" stroke-width="1.5" />
+            <path d="M24 235 Q95 190 175 215 T295 250" fill="none" stroke="#2c352d" stroke-width="1" />
+            <path d="M18 46 Q95 75 180 42 T325 58" fill="none" stroke="#2c352d" stroke-width="1" />
+
+            <!-- Island -->
+            <path d="M566 6 L754 6 L754 272 L568 272 Q556 205 566 138 Q576 68 566 6 Z" fill="#1b201c" stroke="#3c463d" stroke-width="1.5" />
+            <ellipse cx="678" cy="146" rx="58" ry="86" fill="none" stroke="#2c352d" stroke-width="1" />
+            <ellipse cx="680" cy="146" rx="34" ry="52" fill="none" stroke="#2c352d" stroke-width="1" />
+
+            <!-- Compass Rose -->
+            <g transform="translate(36, 36)" opacity="0.72">
+              <circle cx="0" cy="0" r="14" fill="none" stroke="#6d766d" stroke-width="1" />
+              <polygon points="0,-12 3,-2 -3,-2" fill="#e05d6f" />
+              <polygon points="0,12 3,2 -3,2" fill="#6d766d" />
+              <text x="0" y="-16" text-anchor="middle" fill="#9ea69c" font-size="8" font-family="monospace" font-weight="700">N</text>
+            </g>
+
+            <!-- Mainland Trail -->
+            <path d="M116 144 C195 136 255 152 344 144" fill="none" stroke="#535d52" stroke-width="4" stroke-dasharray="6 5" />
+
+            <!-- Bridge Stone Piers -->
+            <rect x="386" y="130" width="16" height="28" rx="2" fill="#464d46" stroke="#707a6f" stroke-width="1.2" />
+            <rect x="560" y="130" width="16" height="28" rx="2" fill="#464d46" stroke="#707a6f" stroke-width="1.2" />
+
+            <!-- Usable Bridge Deck -->
+            <g id="bridge-usable-group" style="display:none">
+              <rect x="398" y="134" width="166" height="20" rx="2" fill="#235c43" stroke="#43b581" stroke-width="1.4" />
+              <line x1="422" y1="134" x2="422" y2="154" stroke="#9fdac0" stroke-opacity="0.65" stroke-width="1.5" />
+              <line x1="448" y1="134" x2="448" y2="154" stroke="#9fdac0" stroke-opacity="0.65" stroke-width="1.5" />
+              <line x1="474" y1="134" x2="474" y2="154" stroke="#9fdac0" stroke-opacity="0.65" stroke-width="1.5" />
+              <line x1="500" y1="134" x2="500" y2="154" stroke="#9fdac0" stroke-opacity="0.65" stroke-width="1.5" />
+              <line x1="526" y1="134" x2="526" y2="154" stroke="#9fdac0" stroke-opacity="0.65" stroke-width="1.5" />
+              <line x1="552" y1="134" x2="552" y2="154" stroke="#9fdac0" stroke-opacity="0.65" stroke-width="1.5" />
+              <rect x="434" y="108" width="94" height="18" rx="3" fill="#183226" stroke="#43b581" />
+              <text x="481" y="120" text-anchor="middle" fill="#68d3a1" font-size="9.5" font-family="monospace" font-weight="700">BRIDGE USABLE</text>
+            </g>
+
+            <!-- Broken Bridge Deck -->
+            <g id="bridge-broken-group">
+              <rect x="398" y="136" width="44" height="14" rx="2" fill="#5e242c" stroke="#e05d6f" stroke-width="1.2" transform="rotate(7 398 143)" />
+              <rect x="520" y="136" width="44" height="14" rx="2" fill="#5e242c" stroke="#e05d6f" stroke-width="1.2" transform="rotate(-8 564 143)" />
+              <line x1="473" y1="136" x2="489" y2="152" stroke="#e05d6f" stroke-width="2.2" />
+              <line x1="489" y1="136" x2="473" y2="152" stroke="#e05d6f" stroke-width="2.2" />
+              <rect x="434" y="108" width="94" height="18" rx="3" fill="#32181c" stroke="#e05d6f" />
+              <text x="481" y="120" text-anchor="middle" fill="#f08c99" font-size="9.5" font-family="monospace" font-weight="700">BRIDGE BROKEN</text>
+            </g>
+
+            <!-- Camp Tent & Store -->
+            <g transform="translate(22, 100)">
+              <polygon points="0,42 26,2 52,42" fill="#2c4f3e" stroke="#6aa286" stroke-width="1.3" />
+              <polygon points="20,42 26,20 32,42" fill="#121412" />
+              <line x1="26" y1="2" x2="26" y2="-8" stroke="#b6b0a3" stroke-width="1.3" />
+              <polygon points="26,-8 39,-4 26,0" fill="#e5933a" />
+            </g>
+
+            <g transform="translate(160, 102)">
+              <rect x="0" y="0" width="84" height="36" rx="4" fill="#202520" stroke="#4f594f" stroke-width="1.3" />
+              <text x="42" y="14" text-anchor="middle" fill="#9ea69c" font-size="9" font-family="monospace" font-weight="700">CAMP STORE</text>
+              <text id="svg-store-text" x="42" y="28" text-anchor="middle" fill="#ebe5d8" font-size="11" font-family="monospace" font-weight="700">0W · 0R</text>
+            </g>
+
+            <!-- Riverbank Mooring Post -->
+            <circle cx="344" cy="144" r="5" fill="#252a25" stroke="#b6b0a3" stroke-width="2" />
+
+            <!-- Island Tree & Supply Cache -->
+            <g transform="translate(720, 56)" opacity="0.88">
+              <line x1="0" y1="38" x2="0" y2="12" stroke="#6d5d4b" stroke-width="3" />
+              <polygon points="-14,18 0,-4 14,18" fill="#23573f" stroke="#4b8369" stroke-width="1" />
+              <polygon points="-10,10 0,-10 10,10" fill="#2d6d4f" stroke="#5aa180" stroke-width="1" />
+            </g>
+
+            <g transform="translate(652, 102)">
+              <rect id="svg-supplies-box" x="0" y="0" width="88" height="38" rx="4" fill="#202520" stroke="#e5933a" stroke-dasharray="4 3" stroke-width="1.5" />
+              <text x="44" y="15" text-anchor="middle" fill="#9ea69c" font-size="9" font-family="monospace" font-weight="700">SUPPLIES</text>
+              <text id="svg-supplies-text" x="44" y="29" text-anchor="middle" fill="#e5933a" font-size="10" font-family="monospace" font-weight="700">UNCOLLECTED</text>
+            </g>
+
+            <!-- Raft -->
+            <g id="raft-group" class="glide" transform="translate(412, 186)" style="display:none">
+              <rect x="0" y="0" width="52" height="22" rx="3" fill="#8b5a2b" stroke="#e5933a" stroke-width="1.3" />
+              <line x1="13" y1="0" x2="13" y2="22" stroke="#4f3114" stroke-width="1.2" />
+              <line x1="26" y1="0" x2="26" y2="22" stroke="#4f3114" stroke-width="1.2" />
+              <line x1="39" y1="0" x2="39" y2="22" stroke="#4f3114" stroke-width="1.2" />
+              <line x1="0" y1="6" x2="52" y2="6" stroke="#ebe5d8" stroke-opacity="0.7" stroke-width="1.2" />
+              <line x1="0" y1="16" x2="52" y2="16" stroke="#ebe5d8" stroke-opacity="0.7" stroke-width="1.2" />
+              <text x="26" y="34" text-anchor="middle" fill="#e5b97b" font-size="9.5" font-family="monospace" font-weight="700">RAFT</text>
+            </g>
+
+            <!-- Zone captions -->
+            <text x="108" y="254" text-anchor="middle" fill="#b6b0a3" font-size="12" font-family="Georgia, serif" font-weight="700">Camp</text>
+            <text x="344" y="254" text-anchor="middle" fill="#b6b0a3" font-size="12" font-family="Georgia, serif" font-weight="700">Riverbank</text>
+            <text x="481" y="254" text-anchor="middle" fill="#57b5c9" font-size="11" font-family="monospace" font-weight="700">CHANNEL</text>
+            <text x="662" y="254" text-anchor="middle" fill="#b6b0a3" font-size="12" font-family="Georgia, serif" font-weight="700">Island</text>
+
+            <!-- Explorer Token -->
+            <g id="char-group" class="glide" transform="translate(116, 144)">
+              <rect x="-38" y="-56" width="76" height="22" rx="4" fill="#ebe5d8" stroke="#191c19" stroke-width="1.2" />
+              <text id="svg-inv-text" x="0" y="-41" text-anchor="middle" fill="#121412" font-size="10.5" font-family="monospace" font-weight="700">0W · 0R</text>
+              <circle cx="0" cy="-14" r="14" fill="#216170" stroke="#ebe5d8" stroke-width="2" />
+              <circle cx="0" cy="-14" r="5" fill="#ebe5d8" />
+              <polygon points="0,3 -6,-4 6,-4" fill="#216170" stroke="#ebe5d8" stroke-width="1" />
+            </g>
+          </svg>
+        </div>
+
+        <div id="state-strip" class="state-strip">
+          <span><strong>Step 0:</strong> start</span>
+          <span id="state-strip-detail">location=camp · wood=0 · rope=0</span>
+        </div>
+
+        <div class="transport">
+          <div class="transport-row">
+            <button id="step-first-btn" type="button" title="Jump to start">|&lt;&lt;</button>
+            <button id="step-prev-btn" type="button" title="Previous step">&lt;</button>
+            <button id="play-btn" type="button">Play</button>
+            <button id="step-next-btn" type="button" title="Next step">&gt;</button>
+            <button id="step-last-btn" type="button" title="Jump to end">&gt;&gt;|</button>
+            <input id="step-slider" type="range" min="0" max="0" value="0" />
+            <span id="step-counter" class="step-readout">Step 0 / 0</span>
+          </div>
+          <div id="action-chips" class="step-rail"></div>
+        </div>
+      </div>
+
+      <!-- Starting State Sandbox -->
+      <div class="sheet">
+        <div class="sheet-head">
+          <h2 class="sheet-title">Starting Conditions</h2>
+          <span class="pill">Live Sandbox</span>
+        </div>
+
+        <div class="conditions-sections">
+          <div class="cond-group">
+            <span class="cond-group-title">Position &amp; Crossings</span>
+            <div class="cond-row">
+              <span>Location</span>
+              <select id="st-location">
+                <option value="camp">camp</option>
+                <option value="riverbank">riverbank</option>
+                <option value="island">island</option>
+              </select>
+            </div>
+            <div class="cond-row">
+              <span>Raft location</span>
+              <select id="st-raft">
+                <option value="">none</option>
+                <option value="riverbank">riverbank</option>
+                <option value="island">island</option>
+              </select>
+            </div>
+            <label class="check-row">
+              <span>Bridge usable</span>
+              <input id="st-bridge" type="checkbox" />
+            </label>
+            <label class="check-row">
+              <span>Supplies collected</span>
+              <input id="st-collected" type="checkbox" />
+            </label>
+          </div>
+
+          <div class="cond-group">
+            <span class="cond-group-title">Carried &amp; Store Materials</span>
+            <div class="cond-row">
+              <span>Inventory wood</span>
+              <div class="counter">
+                <button type="button" data-dec="st-wood">-</button>
+                <input id="st-wood" type="number" min="0" value="0" />
+                <button type="button" data-inc="st-wood">+</button>
+              </div>
+            </div>
+            <div class="cond-row">
+              <span>Inventory rope</span>
+              <div class="counter">
+                <button type="button" data-dec="st-rope">-</button>
+                <input id="st-rope" type="number" min="0" value="0" />
+                <button type="button" data-inc="st-rope">+</button>
+              </div>
+            </div>
+            <div class="cond-row">
+              <span>Store wood</span>
+              <div class="counter">
+                <button type="button" data-dec="st-store-wood">-</button>
+                <input id="st-store-wood" type="number" min="0" value="0" />
+                <button type="button" data-inc="st-store-wood">+</button>
+              </div>
+            </div>
+            <div class="cond-row">
+              <span>Store rope</span>
+              <div class="counter">
+                <button type="button" data-dec="st-store-rope">-</button>
+                <input id="st-store-rope" type="number" min="0" value="0" />
+                <button type="button" data-inc="st-store-rope">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="safeguard-bar">
+          <strong>Search safeguards:</strong>
+          <label class="field-inline">
+            max_depth
+            <input id="opt-depth" type="number" min="0" value="50" />
+          </label>
+          <label class="field-inline">
+            max_expansions
+            <input id="opt-expansions" type="number" min="1" value="1000" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Planner Comparison & Field Log Trace -->
+    <section class="stack">
+      <div class="sheet">
+        <div class="sheet-head">
+          <h2 class="sheet-title">HTN vs. Greedy Planning Log</h2>
+          <span id="mission-pill" class="pill">retrieve_supplies</span>
+        </div>
+
+        <div id="error-banner" class="error-alert"></div>
+
+        <div class="verdict-grid">
+          <div id="htn-verdict-card" class="verdict-card">
+            <div class="verdict-top">
+              <span>HTN (Backtracking)</span>
+              <span id="htn-badge" class="pill">—</span>
+            </div>
+            <div id="htn-summary-note" class="verdict-sub">Waiting for planner...</div>
+          </div>
+
+          <div id="greedy-verdict-card" class="verdict-card">
+            <div class="verdict-top">
+              <span>Greedy (No Backtracking)</span>
+              <span id="greedy-badge" class="pill">—</span>
+            </div>
+            <div id="greedy-summary-note" class="verdict-sub">Waiting for planner...</div>
+          </div>
+        </div>
+
+        <div class="trace-controls">
+          <div class="segmented" id="view-mode-group">
+            <button type="button" data-view="compare" class="active">Side-by-Side</button>
+            <button type="button" data-view="htn">HTN Only</button>
+            <button type="button" data-view="greedy">Greedy Only</button>
+          </div>
+
+          <div class="segmented" id="filter-group">
+            <button type="button" data-filter="all" class="active">All</button>
+            <button type="button" data-filter="decisions">Methods &amp; Backtracks</button>
+            <button type="button" data-filter="failures">Failures</button>
+          </div>
+        </div>
+
+        <div id="traces-grid" class="logs-grid">
+          <div id="htn-trace-pane" class="log-panel">
+            <div class="log-panel-head">
+              <span>HTN Trace</span>
+              <span id="htn-trace-count">0 events</span>
+            </div>
+            <div id="htn-trace-list" class="log-body"></div>
+          </div>
+
+          <div id="greedy-trace-pane" class="log-panel">
+            <div class="log-panel-head">
+              <span>Greedy Trace</span>
+              <span id="greedy-trace-count">0 events</span>
+            </div>
+            <div id="greedy-trace-list" class="log-body"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
